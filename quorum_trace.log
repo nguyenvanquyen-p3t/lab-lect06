@@ -1,0 +1,55 @@
+
+=== read_heavy ===
+#1 [RESET] 5 replica rỗng; R=1, W=1; chưa bật bảo đảm phiên.
+#2 [CONFIG] R=1, W=5, bảo đảm phiên=none.
+#3 [WRITE] C1: v1='Alice' → S1, S2, S3, S4, S5; phụ thuộc [].
+#4 [READ] C2 đọc S1 → v1; giao với lần ghi trước: S1.
+#5 [READ] C2 đọc S2 → v1; giao với lần ghi trước: S2.
+#6 [READ] C2 đọc S3 → v1; giao với lần ghi trước: S3.
+#7 [READ] C2 đọc S4 → v1; giao với lần ghi trước: S4.
+#8 [READ] C2 đọc S5 → v1; giao với lần ghi trước: S5.
+R=1 W=5 | R+W=6 > 5: True | W=5 > 2.5: True
+[ACCEPT] Safe quorum
+[PASS]
+
+=== quorum ===
+#1 [RESET] 5 replica rỗng; R=1, W=1; chưa bật bảo đảm phiên.
+#2 [CONFIG] R=3, W=3, bảo đảm phiên=none.
+#3 [WRITE] C1: v1='Dữ liệu mới' → S1, S2, S3; phụ thuộc [].
+#4 [READ] C2 đọc S4, S5, S1 → v1; giao với lần ghi trước: S1.
+R=3 W=3 | R+W=6 > 5: True | W=3 > 2.5: True
+[ACCEPT] Safe quorum
+[PASS]
+
+=== write_heavy ===
+#1 [RESET] 5 replica rỗng; R=1, W=1; chưa bật bảo đảm phiên.
+#2 [CONFIG] R=4, W=3, bảo đảm phiên=none.
+#3 [WRITE] C1: v1='x1' → S1, S2, S3; phụ thuộc [].
+#4 [WRITE] C1: v2='x2' → S2, S3, S4; phụ thuộc [].
+#5 [WRITE] C1: v3='x3' → S3, S4, S5; phụ thuộc [].
+#6 [WRITE] C1: v4='x4' → S4, S5, S1; phụ thuộc [].
+#7 [WRITE] C1: v5='x5' → S5, S1, S2; phụ thuộc [].
+#8 [READ] C2 đọc S2, S3, S4, S5 → v5; giao với lần ghi trước: S2, S5.
+R=4 W=3 | R+W=7 > 5: True | W=3 > 2.5: True
+[ACCEPT] Safe quorum
+[PASS]
+
+=== crash ===
+#1 [RESET] 5 replica rỗng; R=1, W=1; chưa bật bảo đảm phiên.
+#2 [CONFIG] R=3, W=3, bảo đảm phiên=none.
+#3 [NODE] S4 đã tắt; giữ dữ liệu RAM khi bật lại.
+#4 [NODE] S5 đã tắt; giữ dữ liệu RAM khi bật lại.
+#5 [WRITE] C1: v1='Alice' → S1, S2, S3; phụ thuộc [].
+#6 [READ] C2 đọc S1, S2, S3 → v1; giao với lần ghi trước: S1, S2, S3.
+#7 [NODE] S3 đã tắt; giữ dữ liệu RAM khi bật lại.
+#8 [BLOCK] Cần 3 phiếu, chỉ có 2 replica đang bật.
+#9 [VERIFY] Không đủ phiếu ghi. Bật lại S3 để tiếp tục.
+R=3 W=3 | R+W=6 > 5: True | W=3 > 2.5: True
+[ACCEPT] Safe quorum
+[PASS]
+R=2 W=3 | R+W=5 > 5: False | W=3 > 2.5: True
+[REJECT] Unsafe quorum
+R=4 W=2 | R+W=6 > 5: True | W=2 > 2.5: False
+[REJECT] Unsafe quorum
+R=2 W=2 | R+W=4 > 5: False | W=2 > 2.5: False
+[REJECT] Unsafe quorum
