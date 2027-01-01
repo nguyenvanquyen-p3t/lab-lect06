@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 06 · Nhất quán và sao chép</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="eyebrow">HỆ PHÂN TÁN / LECTURE 06</p><h1>Nhất quán và sao chép</h1></div>
+      <div class="badges"><span>5 replica · Mô phỏng theo bước</span><span id="converged">Đang đọc trạng thái</span></div>
+    </header>
+    <div class="toolbar">
+      <select id="scenario" aria-label="Ví dụ minh họa">
+        <option value="stale">Đọc dữ liệu cũ</option><option value="ryw">Sửa bằng Read-Your-Writes</option>
+        <option value="mr">Monotonic Reads</option><option value="mw">Monotonic Writes</option>
+        <option value="wfr">Writes-Follow-Reads</option><option value="quorum">Quorum đúng · R3/W3</option>
+        <option value="read_heavy">Nhiều lần đọc · R1/W5</option>
+        <option value="write_heavy">Nhiều lần ghi · R4/W3</option>
+        <option value="crash">Tắt 2 rồi 3 replica · R3/W3</option>
+        <option value="unsafe">Quorum không giao · R2/W2</option><option value="tombstone">Xóa bằng tombstone</option>
+      </select>
+      <button type="button" id="run-demo">Chạy ví dụ</button>
+      <button type="button" id="gossip" class="secondary">Một vòng gossip</button>
+      <button type="button" id="reset" class="secondary">Đặt lại</button>
+    </div>
+    <p id="notice" class="notice" role="status">Đang kết nối…</p>
+    <noscript>Vui lòng bật JavaScript để thao tác với mô phỏng.</noscript>
+
+    <div class="dashboard">
+      <section class="panel" aria-labelledby="replicas-title">
+        <div class="section-heading"><h2 id="replicas-title">Cùng một dữ liệu x, 5 bản sao</h2><span class="hint">Bấm S1–S5 để chọn</span></div>
+        <div id="replicas" class="replicas"></div>
+        <p class="hint">v0: chưa có dữ liệu · v1, v2…: phiên bản · Tắt replica để thử thiếu phiếu.</p>
+        <form id="operation-form">
+          <div class="fields">
+            <label>Client<select id="client"><option>C1</option><option>C2</option></select></label>
+            <label>Replica bắt đầu<select id="replica"></select></label>
+            <label>Giá trị ghi vào x<input id="value" value="Dữ liệu mới" maxlength="80"></label>
+          </div>
+          <div class="actions"><button type="button" id="read">Đọc</button><button type="submit" class="secondary">Ghi</button><button type="button" id="delete" class="secondary">Xóa · tombstone</button></div>
+        </form>
+        <div class="last-result" aria-live="polite">
+          <h3>Kết quả đọc/ghi gần nhất</h3>
+          <div id="last"><p class="hint">Chạy một ví dụ hoặc tự đọc/ghi để quan sát dữ liệu.</p></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Cấu hình và nhật ký">
+        <div class="tabs" role="tablist" aria-label="Chi tiết mô phỏng">
+          <button id="tab-log" type="button" role="tab" aria-controls="pane-log" aria-selected="true" tabindex="0">Nhật ký</button>
+          <button id="tab-quorum" type="button" role="tab" aria-controls="pane-quorum" aria-selected="false" tabindex="-1">Quorum & phiên</button>
+          <button id="tab-sync" type="button" role="tab" aria-controls="pane-sync" aria-selected="false" tabindex="-1">Đồng bộ</button>
+        </div>
+        <div class="tab-content">
+          <section id="pane-log" role="tabpanel" aria-labelledby="tab-log" tabindex="0">
+            <div class="section-heading log-heading"><h2>Các bước đã thực hiện</h2><a href="/api/log" download="lect06_trace.log">Tải log</a></div>
+            <div id="logs" class="logs"></div>
+          </section>
+          <section id="pane-quorum" role="tabpanel" aria-labelledby="tab-quorum" tabindex="0" hidden>
+            <form id="config-form">
+              <div class="fields"><label>R · số phiếu đọc<select id="read-quorum"></select></label><label>W · số phiếu ghi<select id="write-quorum"></select></label></div>
+              <label>Bảo đảm phiên client<select id="policy"><option value="none">Không bật bảo đảm phiên</option><option value="ryw">Read-Your-Writes</option><option value="mr">Monotonic Reads</option><option value="mw">Monotonic Writes</option><option value="wfr">Writes-Follow-Reads</option><option value="all">Cả bốn bảo đảm</option></select></label>
+              <button type="submit">Áp dụng</button>
+            </form>
+            <div id="quorum-check" class="quorum-check"></div>
+            <div id="sessions" class="sessions"></div>
+            <p class="hint">R/W áp dụng cho thao tác tiếp theo. R=1, W=1 cho phép đọc bản cũ; R=3, W=3 bảo đảm giao quorum. Các ví dụ tự đặt lại dữ liệu để so sánh.</p>
+          </section>
+          <section id="pane-sync" role="tabpanel" aria-labelledby="tab-sync" tabindex="0" hidden>
+            <h2>Trao đổi write set giữa hai replica</h2>
+            <form id="sync-form">
+              <div class="fields"><label>Replica A<select id="source"></select></label><label>Replica B<select id="target"></select></label></div>
+              <label>Hướng truyền<select id="sync-mode"><option value="push">Push · A gửi sang B</option><option value="pull">Pull · A lấy từ B</option><option value="push-pull" selected>Push-pull · trao đổi hai chiều</option></select></label>
+              <button type="submit">Đồng bộ cặp này</button>
+            </form>
+            <p class="hint">“Một vòng gossip” cho mỗi replica đang bật chọn một peer ngẫu nhiên để push-pull. Tiếp tục các vòng khi không có ghi mới để quan sát hội tụ.</p>
+            <p id="gossip-round" class="hint">Đã chạy 0 vòng gossip.</p>
+            <p class="hint">Tombstone được giữ lại và truyền như một bản ghi; dữ liệu cũ không ghi đè được bản xóa mới hơn.</p>
+          </section>
+        </div>
+      </section>
+    </div>
+    <footer>Mô hình trong RAM · Thứ tự áp dụng được ghi riêng cho từng replica · Phiên bản và phụ thuộc do backend Python xử lý.</footer>
+  </main>
+</body>
+</html>
