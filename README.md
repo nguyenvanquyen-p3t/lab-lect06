@@ -3,7 +3,7 @@
 ## 1. Thông tin chung
 
 - **Thông tin trường**: Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh.
-- **Thông tin môn học phần**: INT1405 Hệ thống Phân tán · Chương 6
+- **Thông tin môn học phần**: INT1405 Hệ thống Phân tán
 
 ## 2. Thông tin sinh viên
 
@@ -13,9 +13,12 @@
 
 ## 3. Đề bài và mục tiêu
 
-**Tài liệu tham khảo** — Bài giảng 06 *Consistency and Replication*, slide 37–38 về quorum.
+**Bài thực hành thuộc Chương 6 — Tính nhất quán và sao chép dữ liệu**  
+*Consistency and Replication*
 
 Kiểm tra hai bất đẳng thức quorum của Gifford với năm bản sao. So sánh các cấu hình ưu tiên đọc, nhiều lần ghi và cân bằng. Xác định khi nào hệ thống thiếu phiếu để tiếp tục.
+
+**Vị trí đề bài** — Bảng bài tập chuyên cần (Group 1 – Attendance Labs), dòng Lecture 06. Slide 37–38 của bài giảng trình bày lý thuyết quorum.
 
 ### Các nội dung được minh họa
 
